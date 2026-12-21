@@ -7,9 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
+    'organization_id',
+    'created_by_member_id',
+    'code_hash',
     'role',
     'max_uses',
+    'used_count',
     'expires_at',
+    'revoked_at',
 ])]
 class OrganizationInvitation extends Model
 {
