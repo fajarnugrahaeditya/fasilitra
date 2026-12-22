@@ -78,6 +78,7 @@ class ReportController extends Controller
                 'location:id,name',
                 'creator.user:id,name,email',
                 'assignedTo.user:id,name,email',
+                 'attachments:id,report_id,attachment_type,original_name,mime_type,file_size,created_at',
             ]);
 
         if (!empty($validated['status'])) {

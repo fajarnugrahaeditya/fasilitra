@@ -9,14 +9,18 @@ class Report {
   final int? facilityId;
   final int categoryId;
   final int? locationId;
+
   final String reportNumber;
   final String title;
   final String description;
   final String priority;
   final String status;
+
   final String? rejectionReason;
   final String? reopenReason;
+
   final int reopenCount;
+
   final DateTime? completedAt;
   final DateTime? reopenedAt;
   final DateTime? createdAt;
@@ -58,12 +62,37 @@ class Report {
     this.activities = const [],
   });
 
+  static String? _toSafeString(dynamic value) {
+    if (value == null) return null;
+    if (value is String) return value;
+    return value.toString();
+  }
+
+  static DateTime? _toDateTime(dynamic value) {
+    if (value is! String || value.isEmpty) return null;
+    return DateTime.tryParse(value);
+  }
+
+  static int _toInt(dynamic value, {int fallback = 0}) {
+    if (value is num) return value.toInt();
+
+    return int.tryParse(value?.toString() ?? '') ?? fallback;
+  }
+
+  static int? _toNullableInt(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.toInt();
+
+    return int.tryParse(value.toString());
+  }
+
   static String? _relatedUserName(dynamic relation) {
     if (relation is! Map) return null;
 
     final user = relation['user'];
+
     if (user is Map) {
-      return user['name'] as String?;
+      return _toSafeString(user['name']);
     }
 
     return null;
@@ -78,57 +107,63 @@ class Report {
     final activityData = json['activities'];
 
     return Report(
-      id: (json['id'] as num).toInt(),
-      organizationId: (json['organization_id'] as num).toInt(),
-      createdByMemberId:
-          (json['created_by_member_id'] as num?)?.toInt() ?? 0,
-      assignedToMemberId:
-          (json['assigned_to_member_id'] as num?)?.toInt(),
-      facilityId: (json['facility_id'] as num?)?.toInt(),
-      categoryId: (json['category_id'] as num).toInt(),
-      locationId: (json['location_id'] as num?)?.toInt(),
-      reportNumber: json['report_number'] as String? ?? '',
-      title: json['title'] as String? ?? '',
-      description: json['description'] as String? ?? '',
-      priority: json['priority'] as String? ?? 'medium',
-      status: json['status'] as String? ?? 'pending',
-      rejectionReason: json['rejection_reason'] as String?,
-      reopenReason: json['reopen_reason'] as String?,
-      reopenCount: (json['reopen_count'] as num?)?.toInt() ?? 0,
-      completedAt: DateTime.tryParse(
-        json['completed_at'] as String? ?? '',
+      id: _toInt(json['id']),
+      organizationId: _toInt(json['organization_id']),
+      createdByMemberId: _toInt(json['created_by_member_id']),
+      assignedToMemberId: _toNullableInt(
+        json['assigned_to_member_id'],
       ),
-      reopenedAt: DateTime.tryParse(
-        json['reopened_at'] as String? ?? '',
-      ),
-      createdAt: DateTime.tryParse(
-        json['created_at'] as String? ?? '',
-      ),
+      facilityId: _toNullableInt(json['facility_id']),
+      categoryId: _toInt(json['category_id']),
+      locationId: _toNullableInt(json['location_id']),
+
+      reportNumber: _toSafeString(json['report_number']) ?? '',
+      title: _toSafeString(json['title']) ?? '',
+      description: _toSafeString(json['description']) ?? '',
+      priority: _toSafeString(json['priority']) ?? 'medium',
+      status: _toSafeString(json['status']) ?? 'pending',
+
+      rejectionReason: _toSafeString(json['rejection_reason']),
+      reopenReason: _toSafeString(json['reopen_reason']),
+
+      reopenCount: _toInt(json['reopen_count']),
+
+      completedAt: _toDateTime(json['completed_at']),
+      reopenedAt: _toDateTime(json['reopened_at']),
+      createdAt: _toDateTime(json['created_at']),
+
       categoryName: category is Map
-          ? category['name'] as String?
+          ? _toSafeString(category['name'])
           : null,
+
       facilityName: facility is Map
-          ? facility['name'] as String?
+          ? _toSafeString(facility['name'])
           : null,
+
       locationName: location is Map
-          ? location['name'] as String?
+          ? _toSafeString(location['name'])
           : null,
+
       creatorName: _relatedUserName(json['creator']),
       assignedToName: _relatedUserName(json['assigned_to']),
+
       attachments: attachmentData is List
           ? attachmentData
+              .whereType<Map>()
               .map(
                 (item) => ReportAttachment.fromJson(
-                  Map<String, dynamic>.from(item as Map),
+                  Map<String, dynamic>.from(item),
                 ),
               )
               .toList()
           : const [],
+
       activities: activityData is List
           ? activityData
+              .whereType<Map>()
               .map(
                 (item) => ReportActivity.fromJson(
-                  Map<String, dynamic>.from(item as Map),
+                  Map<String, dynamic>.from(item),
                 ),
               )
               .toList()

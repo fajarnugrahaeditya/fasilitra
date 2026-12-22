@@ -30,14 +30,13 @@ class OrganizationLocationPage extends ConsumerWidget {
     List<OrganizationLocation> locations = const [],
   }) async {
     final nameController = TextEditingController(text: location?.name ?? '');
+
     final descriptionController = TextEditingController(
       text: location?.description ?? '',
     );
 
     int? selectedParentId = location?.parentId;
 
-    // Lokasi tidak boleh menjadi parent dirinya sendiri
-    // maupun menggunakan turunannya sebagai parent.
     final excludedIds = <int>{};
 
     if (location != null) {
@@ -123,7 +122,9 @@ class OrganizationLocationPage extends ConsumerWidget {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
+                  onPressed: () {
+                    Navigator.pop(dialogContext, false);
+                  },
                   child: const Text('Batal'),
                 ),
                 FilledButton(
@@ -144,13 +145,13 @@ class OrganizationLocationPage extends ConsumerWidget {
                         organizationLocationRepositoryProvider,
                       );
 
+                      final description = descriptionController.text.trim();
+
                       if (location == null) {
                         await repository.createLocation(
                           organizationId: organizationId,
                           name: name,
-                          description: descriptionController.text.trim().isEmpty
-                              ? null
-                              : descriptionController.text.trim(),
+                          description: description.isEmpty ? null : description,
                           parentId: selectedParentId,
                         );
                       } else {
@@ -158,9 +159,7 @@ class OrganizationLocationPage extends ConsumerWidget {
                           organizationId: organizationId,
                           locationId: location.id,
                           name: name,
-                          description: descriptionController.text.trim().isEmpty
-                              ? null
-                              : descriptionController.text.trim(),
+                          description: description.isEmpty ? null : description,
                           parentId: selectedParentId,
                         );
                       }
@@ -225,11 +224,15 @@ class OrganizationLocationPage extends ConsumerWidget {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
               child: const Text('Batal'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
               child: const Text('Ya, lanjutkan'),
             ),
           ],
@@ -270,104 +273,42 @@ class OrganizationLocationPage extends ConsumerWidget {
     }
   }
 
-  Widget _locationTile(
+  Widget _buildLocationTree(
     BuildContext context,
     WidgetRef ref,
     OrganizationLocation location,
     List<OrganizationLocation> allLocations,
-    bool canManage, {
-    int depth = 0,
-  }) {
+    bool canManage,
+  ) {
     final children = allLocations
         .where((item) => item.parentId == location.id)
         .toList();
 
-    return Column(
-      children: [
-        Card(
-          margin: EdgeInsets.only(left: depth * 18.0, bottom: 8),
-          child: ListTile(
-            leading: CircleAvatar(
-              child: Icon(
-                depth == 0
-                    ? Icons.business_outlined
-                    : Icons.location_on_outlined,
-              ),
+    return _LocationTreeItem(
+      location: location,
+      canManage: canManage,
+      onEdit: () {
+        _showLocationForm(
+          context,
+          ref,
+          location: location,
+          locations: allLocations,
+        );
+      },
+      onToggleStatus: () {
+        _updateStatus(context, ref, location);
+      },
+      children: children
+          .map(
+            (child) => _buildLocationTree(
+              context,
+              ref,
+              child,
+              allLocations,
+              canManage,
             ),
-            title: Text(
-              location.name,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (location.description?.isNotEmpty == true)
-                  Text(location.description!),
-                const SizedBox(height: 4),
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(location.isActive ? 'Aktif' : 'Nonaktif'),
-                  backgroundColor: location.isActive
-                      ? Colors.green.withValues(alpha: 0.1)
-                      : Colors.grey.withValues(alpha: 0.15),
-                  side: BorderSide.none,
-                ),
-              ],
-            ),
-            isThreeLine: location.description?.isNotEmpty == true,
-            trailing: canManage
-                ? PopupMenuButton<String>(
-                    onSelected: (value) {
-                      if (value == 'edit') {
-                        _showLocationForm(
-                          context,
-                          ref,
-                          location: location,
-                          locations: allLocations,
-                        );
-                      } else if (value == 'status') {
-                        _updateStatus(context, ref, location);
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(
-                        value: 'edit',
-                        child: ListTile(
-                          leading: Icon(Icons.edit_outlined),
-                          title: Text('Edit'),
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'status',
-                        child: ListTile(
-                          leading: Icon(
-                            location.isActive
-                                ? Icons.block
-                                : Icons.check_circle_outline,
-                          ),
-                          title: Text(
-                            location.isActive ? 'Nonaktifkan' : 'Aktifkan',
-                          ),
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                    ],
-                  )
-                : null,
-          ),
-        ),
-        ...children.map(
-          (child) => _locationTile(
-            context,
-            ref,
-            child,
-            allLocations,
-            canManage,
-            depth: depth + 1,
-          ),
-        ),
-      ],
+          )
+          .toList(),
     );
   }
 
@@ -382,6 +323,9 @@ class OrganizationLocationPage extends ConsumerWidget {
     );
 
     final canManage = organizationState.valueOrNull?.role == 'administrator';
+
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -398,29 +342,31 @@ class OrganizationLocationPage extends ConsumerWidget {
       ),
       body: locationState.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline, size: 48),
-                const SizedBox(height: 12),
-                Text(_errorMessage(error), textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: () {
-                    ref.invalidate(
-                      organizationLocationListProvider(organizationId),
-                    );
-                  },
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Coba Lagi'),
-                ),
-              ],
+        error: (error, stackTrace) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.error_outline, size: 48, color: colors.error),
+                  const SizedBox(height: 12),
+                  Text(_errorMessage(error), textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: () {
+                      ref.invalidate(
+                        organizationLocationListProvider(organizationId),
+                      );
+                    },
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        },
         data: (locations) {
           final rootLocations = locations
               .where((item) => item.parentId == null)
@@ -429,36 +375,64 @@ class OrganizationLocationPage extends ConsumerWidget {
           return RefreshIndicator(
             onRefresh: () async {
               ref.invalidate(organizationLocationListProvider(organizationId));
+
               await ref.read(
                 organizationLocationListProvider(organizationId).future,
               );
             },
             child: locations.isEmpty
                 ? ListView(
-                    children: const [
-                      SizedBox(height: 140),
+                    children: [
+                      const SizedBox(height: 140),
                       Icon(
                         Icons.location_off_outlined,
                         size: 56,
-                        color: Colors.grey,
+                        color: colors.onSurfaceVariant,
                       ),
-                      SizedBox(height: 16),
-                      Center(child: Text('Belum ada lokasi organisasi.')),
+                      const SizedBox(height: 16),
+                      const Center(child: Text('Belum ada lokasi organisasi.')),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Text(
+                          'Tambahkan lokasi untuk mulai mengelola fasilitas.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     ],
                   )
                 : ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: rootLocations
-                        .map(
-                          (location) => _locationTile(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
+                    children: [
+                      Text(
+                        'Struktur Lokasi',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Kelola lokasi utama dan bagian di dalamnya.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      ...rootLocations.map(
+                        (location) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildLocationTree(
                             context,
                             ref,
                             location,
                             locations,
                             canManage,
                           ),
-                        )
-                        .toList(),
+                        ),
+                      ),
+                    ],
                   ),
           );
         },
@@ -475,6 +449,261 @@ class OrganizationLocationPage extends ConsumerWidget {
               label: const Text('Tambah Lokasi'),
             )
           : null,
+    );
+  }
+}
+
+class _LocationTreeItem extends StatefulWidget {
+  final OrganizationLocation location;
+  final List<Widget> children;
+  final bool canManage;
+  final VoidCallback onEdit;
+  final VoidCallback onToggleStatus;
+
+  const _LocationTreeItem({
+    required this.location,
+    required this.children,
+    required this.canManage,
+    required this.onEdit,
+    required this.onToggleStatus,
+  });
+
+  @override
+  State<_LocationTreeItem> createState() => _LocationTreeItemState();
+}
+
+class _LocationTreeItemState extends State<_LocationTreeItem>
+    with SingleTickerProviderStateMixin {
+  bool _expanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    final hasChildren = widget.children.isNotEmpty;
+    final isRoot = widget.location.parentId == null;
+
+    final accent = colors.primary;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isRoot ? colors.surfaceContainer : colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(isRoot ? 22 : 16),
+        border: Border.all(
+          color: colors.outlineVariant.withValues(alpha: 0.25),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: hasChildren
+                  ? () {
+                      setState(() {
+                        _expanded = !_expanded;
+                      });
+                    }
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.13),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Icon(
+                        isRoot
+                            ? Icons.business_outlined
+                            : Icons.location_on_outlined,
+                        color: accent,
+                        size: 23,
+                      ),
+                    ),
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.location.name,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (widget.location.description?.isNotEmpty ==
+                              true) ...[
+                            const SizedBox(height: 3),
+                            Text(
+                              widget.location.description!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 9),
+                          Row(
+                            children: [
+                              _LocationStatus(
+                                isActive: widget.location.isActive,
+                              ),
+                              if (hasChildren) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${widget.children.length} bagian',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (widget.canManage)
+                      PopupMenuButton<String>(
+                        tooltip: 'Opsi lokasi',
+                        onSelected: (value) {
+                          if (value == 'edit') {
+                            widget.onEdit();
+                          } else if (value == 'status') {
+                            widget.onToggleStatus();
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Row(
+                              children: [
+                                Icon(Icons.edit_outlined, size: 19),
+                                SizedBox(width: 12),
+                                Text('Edit lokasi'),
+                              ],
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: 'status',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  widget.location.isActive
+                                      ? Icons.block_outlined
+                                      : Icons.check_circle_outline,
+                                  size: 19,
+                                ),
+                                const SizedBox(width: 12),
+                                Text(
+                                  widget.location.isActive
+                                      ? 'Nonaktifkan'
+                                      : 'Aktifkan',
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (hasChildren)
+                      AnimatedRotation(
+                        turns: _expanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: colors.onSurfaceVariant,
+                          size: 25,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+  duration: const Duration(milliseconds: 250),
+  curve: Curves.easeInOut,
+  alignment: Alignment.topCenter,
+  child: !_expanded || !hasChildren
+      ? const SizedBox(width: double.infinity)
+      : Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 12, 14),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  width: 2,
+                  margin: const EdgeInsets.only(
+                    left: 7,
+                    right: 13,
+                  ),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      for (
+                        int i = 0;
+                        i < widget.children.length;
+                        i++
+                      ) ...[
+                        if (i > 0) const SizedBox(height: 8),
+                        widget.children[i],
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocationStatus extends StatelessWidget {
+  final bool isActive;
+
+  const _LocationStatus({required this.isActive});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    final background = isActive
+        ? colors.primary.withValues(alpha: 0.13)
+        : colors.onSurface.withValues(alpha: 0.07);
+
+    final foreground = isActive ? colors.primary : colors.onSurfaceVariant;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        isActive ? 'Aktif' : 'Nonaktif',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: foreground,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

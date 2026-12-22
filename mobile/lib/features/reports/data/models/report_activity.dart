@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 class ReportActivity {
   final int id;
   final int reportId;
@@ -21,27 +23,50 @@ class ReportActivity {
     this.actorName,
   });
 
+  static String? _toSafeString(dynamic value) {
+    if (value == null) return null;
+    if (value is String) return value;
+
+    if (value is num || value is bool) {
+      return value.toString();
+    }
+
+    if (value is Map || value is List) {
+      return jsonEncode(value);
+    }
+
+    return value.toString();
+  }
+
+  static DateTime? _toDateTime(dynamic value) {
+    if (value is! String || value.isEmpty) return null;
+    return DateTime.tryParse(value);
+  }
+
   factory ReportActivity.fromJson(Map<String, dynamic> json) {
     final actor = json['actor'];
+
     String? actorName;
 
     if (actor is Map) {
       final user = actor['user'];
 
       if (user is Map) {
-        actorName = user['name'] as String?;
+        actorName = _toSafeString(user['name']);
       }
     }
 
     return ReportActivity(
-      id: (json['id'] as num).toInt(),
+      id: (json['id'] as num?)?.toInt() ?? 0,
       reportId: (json['report_id'] as num?)?.toInt() ?? 0,
-      actorMemberId: (json['actor_member_id'] as num?)?.toInt(),
-      activityType: json['activity_type'] as String? ?? '',
-      oldValue: json['old_value'] as String?,
-      newValue: json['new_value'] as String?,
-      note: json['note'] as String?,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
+      actorMemberId:
+          (json['actor_member_id'] as num?)?.toInt(),
+      activityType:
+          _toSafeString(json['activity_type']) ?? '',
+      oldValue: _toSafeString(json['old_value']),
+      newValue: _toSafeString(json['new_value']),
+      note: _toSafeString(json['note']),
+      createdAt: _toDateTime(json['created_at']),
       actorName: actorName,
     );
   }

@@ -80,7 +80,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                     const Icon(
                       Icons.person_add_alt_1,
                       size: 56,
-                      color: Colors.blue,
+                      color: Colors.white,
                     ),
                     const SizedBox(height: 24),
                     TextFormField(

@@ -73,7 +73,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     const Icon(
                       Icons.apartment_rounded,
                       size: 64,
-                      color: Colors.blue,
+                      color: Colors.white,
                     ),
                     const SizedBox(height: 20),
                     Text(

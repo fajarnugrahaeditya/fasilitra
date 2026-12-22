@@ -14,9 +14,10 @@ import '../features/organization/presentation/organization_join_page.dart';
 import '../features/organization/presentation/organization_list_page.dart';
 import '../features/organization/presentation/organization_location_page.dart';
 import '../features/organization/presentation/organization_member_page.dart';
-import '../features/reports/presentation/report_create_page.dart';
-import '../features/reports/presentation/report_list_page.dart';
 import '../features/reports/presentation/report_category_page.dart';
+import '../features/reports/presentation/report_create_page.dart';
+import '../features/reports/presentation/report_detail_page.dart';
+import '../features/reports/presentation/report_list_page.dart';
 
 class RouterRefreshNotifier extends ChangeNotifier {
   void refresh() {
@@ -34,6 +35,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/',
     refreshListenable: refreshNotifier,
+
+    // Redirect berdasarkan status autentikasi.
     redirect: (context, state) {
       final authState = ref.read(authControllerProvider);
       final location = state.matchedLocation;
@@ -43,6 +46,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       final loggedIn = authState.valueOrNull != null;
+
       final isAuthPage = location == '/login' || location == '/register';
 
       if (!loggedIn) {
@@ -56,7 +60,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
       return null;
     },
+
     routes: [
+      // Halaman awal.
       GoRoute(
         path: '/',
         builder: (context, state) {
@@ -65,15 +71,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+
+      // Autentikasi.
       GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterPage(),
       ),
+
+      // Dashboard.
       GoRoute(
         path: '/dashboard',
         builder: (context, state) => const DashboardPage(),
       ),
+
+      // Organisasi.
       GoRoute(
         path: '/organizations',
         builder: (context, state) => const OrganizationListPage(),
@@ -86,73 +98,97 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/organizations/join',
         builder: (context, state) => const OrganizationJoinPage(),
       ),
-
-      // Form pembuatan laporan
-      GoRoute(
-        path: '/organizations/:id/reports/create',
-        builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
-
-          return ReportCreatePage(organizationId: id);
-        },
-      ),
-
-      // Daftar laporan
-      GoRoute(
-        path: '/organizations/:id/reports',
-        builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
-
-          return ReportListPage(organizationId: id);
-        },
-      ),
-      // Manajemen kategori laporan
-      GoRoute(
-        path: '/organizations/:id/report-categories',
-        builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
-
-          return ReportCategoryPage(organizationId: id);
-        },
-      ),
-      GoRoute(
-        path: '/organizations/:id/invitations',
-        builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
-
-          return OrganizationInvitationPage(organizationId: id);
-        },
-      ),
-      GoRoute(
-        path: '/organizations/:id/members',
-        builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
-
-          return OrganizationMemberPage(organizationId: id);
-        },
-      ),
-      GoRoute(
-        path: '/organizations/:id/locations',
-        builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
-
-          return OrganizationLocationPage(organizationId: id);
-        },
-      ),
-      GoRoute(
-        path: '/organizations/:id/facilities',
-        builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
-
-          return OrganizationFacilityPage(organizationId: id);
-        },
-      ),
       GoRoute(
         path: '/organizations/:id',
         builder: (context, state) {
-          final id = int.parse(state.pathParameters['id']!);
+          final organizationId = int.parse(state.pathParameters['id']!);
 
-          return OrganizationDetailPage(organizationId: id);
+          return OrganizationDetailPage(organizationId: organizationId);
+        },
+      ),
+
+      // Laporan - form pembuatan.
+      GoRoute(
+        path: '/organizations/:id/reports/create',
+        builder: (context, state) {
+          final organizationId = int.parse(state.pathParameters['id']!);
+
+          return ReportCreatePage(organizationId: organizationId);
+        },
+      ),
+
+      // Laporan - detail.
+      GoRoute(
+        path: '/organizations/:id/reports/:reportId',
+        builder: (context, state) {
+          final organizationId = int.parse(state.pathParameters['id']!);
+
+          final reportId = int.parse(state.pathParameters['reportId']!);
+
+          return ReportDetailPage(
+            organizationId: organizationId,
+            reportId: reportId,
+          );
+        },
+      ),
+
+      // Laporan - daftar.
+      GoRoute(
+        path: '/organizations/:id/reports',
+        builder: (context, state) {
+          final organizationId = int.parse(state.pathParameters['id']!);
+
+          return ReportListPage(organizationId: organizationId);
+        },
+      ),
+
+      // Manajemen kategori laporan.
+      GoRoute(
+        path: '/organizations/:id/report-categories',
+        builder: (context, state) {
+          final organizationId = int.parse(state.pathParameters['id']!);
+
+          return ReportCategoryPage(organizationId: organizationId);
+        },
+      ),
+
+      // Undangan organisasi.
+      GoRoute(
+        path: '/organizations/:id/invitations',
+        builder: (context, state) {
+          final organizationId = int.parse(state.pathParameters['id']!);
+
+          return OrganizationInvitationPage(organizationId: organizationId);
+        },
+      ),
+
+      // Anggota organisasi.
+      GoRoute(
+        path: '/organizations/:id/members',
+        builder: (context, state) {
+          final organizationId = int.parse(state.pathParameters['id']!);
+
+          return OrganizationMemberPage(organizationId: organizationId);
+        },
+      ),
+
+      // Lokasi organisasi.
+      GoRoute(
+        path: '/organizations/:id/locations',
+        builder: (context, state) {
+          final organizationId = int.parse(state.pathParameters['id']!);
+
+          return OrganizationLocationPage(organizationId: organizationId);
+        },
+      ),
+
+      // Fasilitas organisasi.
+      GoRoute(
+        path: '/organizations/:id/facilities',
+        builder: (context, state) {
+          final organizationId = int.parse(state.pathParameters['id']!);
+
+          return OrganizationFacilityPage(organizationId: organizationId);
         },
       ),
     ],

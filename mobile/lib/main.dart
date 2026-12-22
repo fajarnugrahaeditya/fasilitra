@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'core/theme/app_theme.dart';
 import 'features/auth/presentation/auth_provider.dart';
 import 'routes/app_router.dart';
 
@@ -32,13 +33,7 @@ class _FasilitraAppState extends ConsumerState<FasilitraApp> {
     return MaterialApp.router(
       title: 'Fasilitra',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-        ),
-      ),
+      theme: buildAppTheme(),
       routerConfig: router,
     );
   }

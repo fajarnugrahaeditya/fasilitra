@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 
@@ -107,6 +109,25 @@ class ReportRepository {
     return Report.fromJson(Map<String, dynamic>.from(data['data'] as Map));
   }
 
+  Future<Uint8List> getAttachmentBytes({
+    required int organizationId,
+    required int reportId,
+    required int attachmentId,
+  }) async {
+    final response = await ApiClient.dio.get<List<int>>(
+      '/organizations/$organizationId/reports/$reportId/attachments/$attachmentId',
+      options: Options(responseType: ResponseType.bytes),
+    );
+
+    final bytes = response.data;
+
+    if (bytes == null || bytes.isEmpty) {
+      throw Exception('File lampiran kosong atau gagal dimuat.');
+    }
+
+    return Uint8List.fromList(bytes);
+  }
+
   Future<Report> createReport({
     required int organizationId,
     required int categoryId,
@@ -141,29 +162,32 @@ class ReportRepository {
   }) async {
     if (files.isEmpty) return;
 
-    final multipartFiles = <MultipartFile>[];
+    if (files.length > 5) {
+      throw Exception('Maksimal 5 lampiran dalam satu kali upload.');
+    }
+
+    final formData = FormData();
+
+    formData.fields.add(MapEntry('attachment_type', attachmentType));
 
     for (final file in files) {
       final bytes = await file.readAsBytes();
 
       if (bytes.isEmpty) {
         throw Exception(
-          'File ${file.name} kosong atau tidak dapat dibaca. Silakan pilih ulang.',
+          'File ${file.name} kosong atau tidak dapat dibaca. '
+          'Silakan pilih ulang.',
         );
       }
 
-      multipartFiles.add(MultipartFile.fromBytes(bytes, filename: file.name));
-    }
+      final multipartFile = MultipartFile.fromBytes(bytes, filename: file.name);
 
-    final formData = FormData.fromMap({
-      'attachment_type': attachmentType,
-      'attachments': multipartFiles,
-    });
+      formData.files.add(MapEntry('attachments[]', multipartFile));
+    }
 
     await ApiClient.dio.post(
       '/organizations/$organizationId/reports/$reportId/attachments',
       data: formData,
-      options: Options(contentType: Headers.multipartFormDataContentType),
     );
   }
 }

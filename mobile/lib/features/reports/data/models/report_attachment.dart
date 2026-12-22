@@ -23,27 +23,45 @@ class ReportAttachment {
     this.createdAt,
   });
 
+  static String _toSafeString(dynamic value) {
+    if (value == null) return '';
+    if (value is String) return value;
+    return value.toString();
+  }
+
+  static DateTime? _toDateTime(dynamic value) {
+    if (value is! String || value.isEmpty) return null;
+    return DateTime.tryParse(value);
+  }
+
   factory ReportAttachment.fromJson(Map<String, dynamic> json) {
     return ReportAttachment(
-      id: (json['id'] as num).toInt(),
-      organizationId: (json['organization_id'] as num?)?.toInt() ?? 0,
-      reportId: (json['report_id'] as num?)?.toInt() ?? 0,
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      organizationId:
+          (json['organization_id'] as num?)?.toInt() ?? 0,
+      reportId:
+          (json['report_id'] as num?)?.toInt() ?? 0,
       uploadedByMemberId:
           (json['uploaded_by_member_id'] as num?)?.toInt() ?? 0,
-      attachmentType: json['attachment_type'] as String? ?? '',
-      filePath: json['file_path'] as String? ?? '',
-      originalName: json['original_name'] as String? ?? '',
-      mimeType: json['mime_type'] as String? ?? '',
+      attachmentType:
+          _toSafeString(json['attachment_type']),
+      filePath: _toSafeString(json['file_path']),
+      originalName: _toSafeString(json['original_name']),
+      mimeType: _toSafeString(json['mime_type']),
       fileSize: (json['file_size'] as num?)?.toInt() ?? 0,
-      createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
+      createdAt: _toDateTime(json['created_at']),
     );
   }
 
   String get formattedFileSize {
-    if (fileSize < 1024) return '$fileSize B';
+    if (fileSize < 1024) {
+      return '$fileSize B';
+    }
+
     if (fileSize < 1024 * 1024) {
       return '${(fileSize / 1024).toStringAsFixed(1)} KB';
     }
+
     return '${(fileSize / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 }

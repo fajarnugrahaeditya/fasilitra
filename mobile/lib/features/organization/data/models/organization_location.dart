@@ -19,15 +19,18 @@ class OrganizationLocation {
 
   factory OrganizationLocation.fromJson(Map<String, dynamic> json) {
     final parentData = json['parent'];
+    final description = json['description'];
 
     return OrganizationLocation(
       id: (json['id'] as num).toInt(),
       organizationId: (json['organization_id'] as num).toInt(),
       parentId: (json['parent_id'] as num?)?.toInt(),
       name: json['name'] as String? ?? '',
-      description: json['description'] as String?,
+      description: description as String?,
       isActive: json['is_active'] as bool? ?? true,
-      parentName: parentData is Map ? parentData['name'] as String? : null,
+      parentName: parentData is Map
+          ? parentData['name'] as String?
+          : null,
     );
   }
 }

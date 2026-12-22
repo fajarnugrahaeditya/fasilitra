@@ -1,17 +1,53 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/models/report.dart';
+import '../data/models/report_category.dart';
 import '../data/models/report_pagination.dart';
 import '../data/report_repository.dart';
-import '../data/models/report_category.dart';
 
+// Repository
 final reportRepositoryProvider = Provider<ReportRepository>((ref) {
   return ReportRepository();
 });
+
+// Daftar kategori laporan
 final reportCategoryListProvider =
     FutureProvider.family<List<ReportCategory>, int>((ref, organizationId) {
       return ref.watch(reportRepositoryProvider).getCategories(organizationId);
     });
+
+// Detail laporan
+final reportDetailProvider =
+    FutureProvider.family<Report, ({int organizationId, int reportId})>((
+      ref,
+      params,
+    ) {
+      return ref
+          .watch(reportRepositoryProvider)
+          .getReportDetail(
+            organizationId: params.organizationId,
+            reportId: params.reportId,
+          );
+    });
+
+// Preview lampiran laporan
+final reportAttachmentPreviewProvider =
+    FutureProvider.family<
+      Uint8List,
+      ({int organizationId, int reportId, int attachmentId})
+    >((ref, params) {
+      return ref
+          .watch(reportRepositoryProvider)
+          .getAttachmentBytes(
+            organizationId: params.organizationId,
+            reportId: params.reportId,
+            attachmentId: params.attachmentId,
+          );
+    });
+
+// Daftar laporan
 final reportListProvider =
     StateNotifierProvider.family<ReportListNotifier, ReportListState, int>((
       ref,
@@ -25,6 +61,7 @@ final reportListProvider =
       );
     });
 
+// State daftar laporan
 class ReportListState {
   final List<Report> reports;
   final ReportPagination? pagination;
@@ -72,6 +109,7 @@ class ReportListState {
   }
 }
 
+// Notifier daftar laporan
 class ReportListNotifier extends StateNotifier<ReportListState> {
   final ReportRepository repository;
   final int organizationId;
@@ -81,6 +119,7 @@ class ReportListNotifier extends StateNotifier<ReportListState> {
     loadInitial();
   }
 
+  // Memuat halaman pertama
   Future<void> loadInitial() async {
     state = state.copyWith(
       isLoading: true,
@@ -112,10 +151,12 @@ class ReportListNotifier extends StateNotifier<ReportListState> {
     }
   }
 
+  // Refresh daftar laporan
   Future<void> refresh() async {
     await loadInitial();
   }
 
+  // Memuat halaman berikutnya
   Future<void> loadMore() async {
     final pagination = state.pagination;
 
@@ -149,6 +190,7 @@ class ReportListNotifier extends StateNotifier<ReportListState> {
     }
   }
 
+  // Filter berdasarkan status
   Future<void> setStatus(String? status) async {
     state = ReportListState(
       selectedStatus: status,
@@ -158,6 +200,7 @@ class ReportListNotifier extends StateNotifier<ReportListState> {
     await loadInitial();
   }
 
+  // Filter berdasarkan prioritas
   Future<void> setPriority(String? priority) async {
     state = ReportListState(
       selectedStatus: state.selectedStatus,
